@@ -94,6 +94,18 @@ test('self-update surfaces host failures and keeps the previous install intact',
  assert.equal((await m.state()).lastSelfUpdate.state,'error');
  assert.equal((await m.state()).installed.feature.revision,c);
 });
+test('install-dock refuses without hostPluginManager and installs independent dock when present',async t=>{
+ const m1=await fixture(t);
+ const errJob=await run(m1,'install-dock');
+ assert.equal(errJob.state,'error');assert.match(errJob.message,/插件管理服务/);
+ const calls=[];
+ const m2=await fixture(t,{resolveCommit:async()=>c});
+ m2.hostPluginManager={installBundle:async(spec,options)=>{calls.push({spec,options});return {application:'restart-required',version:'0.4.0'};}};
+ const okJob=await run(m2,'install-dock');
+ assert.equal(okJob.state,'done',okJob.message);
+ assert.equal(calls.length,1);
+ assert.equal(calls[0].spec,`github:thePlannerIvan/dsh-review-dock#${c}`);
+});
 test('diagnostics builds a redacted snapshot and a ready-to-paste prompt',async t=>{
  const m=await fixture(t);await run(m,'install',['feature']);
  const fix=await m.diagnostics({kind:'fix'});

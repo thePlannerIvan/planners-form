@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "generatedAt": "2026-10-31T11:54:59.557Z",
+  "generatedAt": "2026-11-29T05:23:00.000Z",
   "channel": "main",
   "packages": [
     {
@@ -16,36 +16,24 @@
       "available": true
     },
     {
-      "id": "planners-source-index",
-      "title": "来源索引",
-      "description": "保存资料来源与定位",
-      "dependencies": [],
+      "id": "planners-doc-workbench",
+      "title": "文字工作台",
+      "description": "通用 Markdown 块级协作与审阅工作台",
+      "dependencies": [
+        "planners-review-core"
+      ],
       "internal": true,
       "hidden": false,
       "runtime": null,
-      "repository": "thePlannerIvan/planners-source-index",
-      "channel": "main",
-      "available": true
-    },
-    {
-      "id": "planners-report-kit",
-      "title": "报告装配",
-      "description": "统一生成离线报告",
-      "dependencies": [],
-      "internal": true,
-      "hidden": false,
-      "runtime": null,
-      "repository": "thePlannerIvan/planners-report-kit",
+      "repository": "thePlannerIvan/planners-doc-workbench",
       "channel": "main",
       "available": true
     },
     {
       "id": "planners-fact-check",
       "title": "事实核查",
-      "description": "检查事实与来源的一致性",
-      "dependencies": [
-        "planners-source-index"
-      ],
+      "description": "来源台账写入校验与事实核查门禁",
+      "dependencies": [],
       "internal": true,
       "hidden": false,
       "runtime": null,
@@ -71,9 +59,7 @@
       "description": "从材料生成可编辑 PPT",
       "dependencies": [
         "planners-review-core",
-        "planners-source-index",
-        "planners-fact-check",
-        "planners-report-kit"
+        "planners-fact-check"
       ],
       "internal": false,
       "hidden": false,
@@ -83,12 +69,13 @@
       "available": true
     },
     {
-      "id": "planners-proposal-system",
+      "id": "planners-proposal",
       "title": "策略提案",
       "description": "共创策略判断与方案结构",
       "dependencies": [
         "planners-review-core",
-        "planners-source-index",
+        "planners-doc-workbench",
+        "planners-fact-check",
         "planners-method-wiki",
         "sparkling",
         "storytelling",
@@ -97,7 +84,7 @@
       "internal": false,
       "hidden": false,
       "runtime": null,
-      "repository": "thePlannerIvan/Planners-Proposal-System",
+      "repository": "thePlannerIvan/planners-proposal",
       "channel": "main",
       "available": true
     },
@@ -107,7 +94,7 @@
       "description": "展开逐页文案、素材与来源",
       "dependencies": [
         "planners-review-core",
-        "planners-source-index",
+        "planners-doc-workbench",
         "planners-fact-check",
         "planners-method-wiki",
         "storytelling",
@@ -139,8 +126,7 @@
       "title": "定性分析",
       "description": "分析访谈与开放文本",
       "dependencies": [
-        "planners-source-index",
-        "planners-report-kit"
+        "planners-fact-check"
       ],
       "internal": false,
       "hidden": false,
@@ -154,8 +140,7 @@
       "title": "定量分析",
       "description": "分析结构化数据并生成报告",
       "dependencies": [
-        "planners-source-index",
-        "planners-report-kit"
+        "planners-fact-check"
       ],
       "internal": false,
       "hidden": false,
@@ -201,17 +186,14 @@
       "available": true
     },
     {
-      "id": "video-idea-system",
-      "title": "视频创意",
-      "description": "从核心洞察到可录口播与念稿审阅",
-      "dependencies": [
-        "planners-review-core",
-        "planners-source-index"
-      ],
+      "id": "video-manager",
+      "title": "视频制片总控",
+      "description": "盘点视频项目进度、新片建档调研与风格库治理",
+      "dependencies": [],
       "internal": false,
       "hidden": false,
       "runtime": null,
-      "repository": "thePlannerIvan/video-idea-system",
+      "repository": "thePlannerIvan/video-manager",
       "channel": "main",
       "available": true
     },

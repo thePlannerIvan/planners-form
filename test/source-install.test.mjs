@@ -1,18 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {mkdtemp,rm,writeFile,mkdir,lstat} from 'node:fs/promises';
+import {mkdtemp,rm,writeFile,mkdir,readFile} from 'node:fs/promises';
+import {existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import * as tar from 'tar';
 const root=fileURLToPath(new URL('..',import.meta.url));
-test('a Git source archive imports without dependencies inherited from the developer machine',async t=>{
+test('planners-form does not bundle vendor/review-dock and packs cleanly',async t=>{
+ assert.equal(existsSync(join(root,'vendor/review-dock')),false,'vendor/review-dock must be unbundled');
+ const pkg=JSON.parse(await readFile(join(root,'package.json'),'utf8'));
+ assert.equal(Boolean(pkg.dependencies?.['dsh-review-dock']),false);
+ assert.equal((pkg.bundleDependencies??[]).includes('dsh-review-dock'),false);
+ const indexSrc=await readFile(join(root,'lib/index.js'),'utf8');
+ assert.equal(/from\s+['"]dsh-review-dock['"]/.test(indexSrc),false);
  const temp=await mkdtemp(join(tmpdir(),'pf-source-import-'));t.after(()=>rm(temp,{recursive:true,force:true}));
  const tree=execFileSync('git',['write-tree'],{cwd:root,encoding:'utf8'}).trim();
  const archive=join(temp,'source.tar');await writeFile(archive,execFileSync('git',['archive',tree],{cwd:root,maxBuffer:20*1024*1024}));
  await tar.x({file:archive,cwd:temp});
- assert.equal((await lstat(join(temp,"node_modules/dsh-review-dock"))).isSymbolicLink(),false,"Git-hosted pnpm installs omit symlinked bundles");
  const packed=JSON.parse(execFileSync('npm',['pack','--ignore-scripts','--offline','--cache',join(temp,'cache'),'--json'],{cwd:temp,encoding:'utf8'}))[0];
  const installed=join(temp,'installed');await mkdir(installed);await tar.x({file:join(temp,packed.filename),cwd:installed});
  const result=execFileSync(process.execPath,['--input-type=module','-e',`const p=await import(${JSON.stringify(new URL('file://'+join(installed,'package/lib/index.js')).href)});if(p.name!=='planners-form'||typeof p.apply!=='function')process.exit(2);console.log('host entry ready')`],{cwd:temp,encoding:'utf8',env:{PATH:process.env.PATH,HOME:temp}});

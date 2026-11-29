@@ -9,10 +9,10 @@ test('proposal installs and updates hidden companion Skills through the same dep
  const home=await mkdtemp(join(tmpdir(),'pf-companions-'));t.after(()=>rm(home,{recursive:true,force:true}));
  let latest='b'.repeat(40);
  const m=new Manager({home,catalog,resolveCommit:async()=>latest,resolveRelease:async()=>({version:'0.2.0',tag:'v0.2.0'}),download:async(p,d)=>{await mkdir(d,{recursive:true});await writeFile(join(d,'SKILL.md'),`---\nname: ${p.id}\n---\n`);}});
- m.start('install',['planners-proposal-system']);await m.running;assert.equal(m.job.state,'done',m.job.message);
+ m.start('install',['planners-proposal']);await m.running;assert.equal(m.job.state,'done',m.job.message);
  for(const id of ['sparkling','storytelling','slide-copy']) {assert.ok((await m.state()).installed[id]);assert.equal(catalog.packages.find(p=>p.id===id).hidden,true);}
  latest='c'.repeat(40);
- m.start('update',['planners-proposal-system']);await m.running;assert.equal(m.job.state,'done',m.job.message);
+ m.start('update',['planners-proposal']);await m.running;assert.equal(m.job.state,'done',m.job.message);
  for(const id of ['sparkling','storytelling','slide-copy'])assert.equal((await m.state()).installed[id].revision,latest);
 });
 test('settings renders invocation names but hides companion rows in both lists',async()=>{
@@ -22,7 +22,13 @@ test('settings renders invocation names but hides companion rows in both lists',
  runInNewContext(await readFile(new URL('../lib/client.js',import.meta.url),'utf8'),{URL,window:{location:{href:'http://localhost/'}},__ModuleLoader__:{load:({factory})=>{plugin=factory(()=>React);}}});
  const tree=JSON.stringify(plugin.Page());
  for(const id of ['sparkling','storytelling','slide-copy'])assert.ok(!tree.includes(id));
- for(const id of ['planners-proposal-system','planners-bypage','video-idea-system','video-craft'])assert.ok(tree.includes(id));
+ for(const id of ['planners-proposal','planners-bypage','video-manager','video-craft'])assert.ok(tree.includes(id));
+});
+test('catalog excludes retired packages and resolves every declared dependency',()=>{
+ const ids=new Set(catalog.packages.map(p=>p.id));
+ for(const retired of ['planners-source-index','planners-report-kit','video-idea-system','planners-proposal-system'])assert.equal(ids.has(retired),false,`retired id still in catalog: ${retired}`);
+ for(const required of ['planners-review-core','planners-doc-workbench','planners-fact-check','planners-proposal'])assert.equal(ids.has(required),true,`missing required id: ${required}`);
+ for(const pkg of catalog.packages)for(const dep of pkg.dependencies)assert.equal(ids.has(dep),true,`${pkg.id} depends on missing ${dep}`);
 });
 test('installed rows show an accessible checkmark instead of a disabled checkbox',async()=>{
  const {runInNewContext}=await import('node:vm');let plugin,hook=0;

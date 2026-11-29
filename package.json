@@ -16,7 +16,6 @@
     "README.md",
     "LICENSE",
     "NOTICE",
-    "vendor",
     "COMPATIBILITY.md",
     "SECURITY.md"
   ],
@@ -29,7 +28,6 @@
     "check": "node --check lib/index.js && node --check lib/manager.js && node --check lib/client.js && node --check lib/upstream.js && node --check lib/diagnostics.js"
   },
   "dependencies": {
-    "dsh-review-dock": "file:vendor/review-dock",
     "tar": "7.5.22"
   },
   "peerDependencies": {
@@ -42,8 +40,7 @@
     "client": {
       "platform": "web",
       "inject": [
-        "@deepseek-ai/dsh-client-ui-settings",
-        "dsh-review-dock"
+        "@deepseek-ai/dsh-client-ui-settings"
       ]
     }
   },
@@ -66,7 +63,6 @@
     "review"
   ],
   "bundleDependencies": [
-    "tar",
-    "dsh-review-dock"
+    "tar"
   ]
 }
