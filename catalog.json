@@ -16,16 +16,16 @@
       "available": true
     },
     {
-      "id": "planners-doc-workbench",
-      "title": "文字工作台",
-      "description": "通用 Markdown 块级协作与审阅工作台",
+      "id": "planners-md",
+      "title": "Planners-md",
+      "description": "纯净无锚点通用 Markdown 人机协作编辑器（行内红绿修订、存疑标记与 Cmd+K）",
       "dependencies": [
         "planners-review-core"
       ],
       "internal": true,
       "hidden": false,
       "runtime": null,
-      "repository": "thePlannerIvan/planners-doc-workbench",
+      "repository": "thePlannerIvan/planners-md",
       "channel": "main",
       "available": true
     },
@@ -74,7 +74,7 @@
       "description": "共创策略判断与方案结构",
       "dependencies": [
         "planners-review-core",
-        "planners-doc-workbench",
+        "planners-md",
         "planners-fact-check",
         "planners-method-wiki",
         "sparkling",
@@ -94,7 +94,7 @@
       "description": "展开逐页文案、素材与来源",
       "dependencies": [
         "planners-review-core",
-        "planners-doc-workbench",
+        "planners-md",
         "planners-fact-check",
         "planners-method-wiki",
         "storytelling",
@@ -112,7 +112,8 @@
       "title": "文章校对",
       "description": "全文可编辑的修订页：点绿同意、点红不改、未点默认接受",
       "dependencies": [
-        "planners-review-core"
+        "planners-review-core",
+        "planners-md"
       ],
       "internal": false,
       "hidden": false,
