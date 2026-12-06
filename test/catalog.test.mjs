@@ -26,8 +26,8 @@ test('settings renders invocation names but hides companion rows in both lists',
 });
 test('catalog excludes retired packages and resolves every declared dependency',()=>{
  const ids=new Set(catalog.packages.map(p=>p.id));
- for(const retired of ['planners-source-index','planners-report-kit','video-idea-system','planners-proposal-system','planners-doc-workbench'])assert.equal(ids.has(retired),false,`retired id still in catalog: ${retired}`);
- for(const required of ['planners-review-core','planners-md','planners-fact-check','planners-proposal'])assert.equal(ids.has(required),true,`missing required id: ${required}`);
+ for(const retired of ['planners-source-index','planners-report-kit','video-idea-system','planners-proposal-system','planners-doc-workbench','planners-md'])assert.equal(ids.has(retired),false,`retired id still in catalog: ${retired}`);
+ for(const required of ['planners-review-core','planners-note','planners-fact-check','planners-proposal'])assert.equal(ids.has(required),true,`missing required id: ${required}`);
  for(const pkg of catalog.packages)for(const dep of pkg.dependencies)assert.equal(ids.has(dep),true,`${pkg.id} depends on missing ${dep}`);
 });
 test('installed rows show an accessible checkmark instead of a disabled checkbox',async()=>{
