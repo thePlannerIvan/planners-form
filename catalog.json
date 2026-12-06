@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "generatedAt": "2026-11-29T05:23:00.000Z",
+  "generatedAt": "2026-12-06T14:35:00.000Z",
   "channel": "main",
   "packages": [
     {
@@ -18,11 +18,11 @@
     {
       "id": "planners-note",
       "title": "Planners-note",
-      "description": "纯净无锚点通用 Markdown 人机协作编辑器（行内红绿修订、存疑标记与 Cmd+K）",
+      "description": "纯净无锚点 Markdown 人机协作编辑器：所见即所得、红绿行内修订与淡黄存疑标记",
       "dependencies": [
         "planners-review-core"
       ],
-      "internal": true,
+      "internal": false,
       "hidden": false,
       "runtime": null,
       "repository": "thePlannerIvan/planners-note",
@@ -42,21 +42,9 @@
       "available": true
     },
     {
-      "id": "planners-method-wiki",
-      "title": "方法库",
-      "description": "共享策略与研究方法",
-      "dependencies": [],
-      "internal": true,
-      "hidden": false,
-      "runtime": null,
-      "repository": "thePlannerIvan/planners-method-wiki",
-      "channel": "main",
-      "available": true
-    },
-    {
-      "id": "planners-ppt-hell",
-      "title": "PPT 制作",
-      "description": "从材料生成可编辑 PPT",
+      "id": "planners-board",
+      "title": "视觉画布与 PPT",
+      "description": "用可控 SVG、架构图与图表制作商业提案、单页图与可编辑 PPTX/PDF",
       "dependencies": [
         "planners-review-core",
         "planners-fact-check"
@@ -64,7 +52,7 @@
       "internal": false,
       "hidden": false,
       "runtime": "ppt",
-      "repository": "thePlannerIvan/planners-ppt-hell",
+      "repository": "thePlannerIvan/planners-board",
       "channel": "main",
       "available": true
     },
@@ -76,7 +64,6 @@
         "planners-review-core",
         "planners-note",
         "planners-fact-check",
-        "planners-method-wiki",
         "sparkling",
         "storytelling",
         "slide-copy"
@@ -96,7 +83,6 @@
         "planners-review-core",
         "planners-note",
         "planners-fact-check",
-        "planners-method-wiki",
         "storytelling",
         "slide-copy"
       ],
@@ -110,7 +96,7 @@
     {
       "id": "editor",
       "title": "文章校对",
-      "description": "全文可编辑的修订页：点绿同意、点红不改、未点默认接受",
+      "description": "三层中文文章校对：红绿内联建议，点绿采纳、点红保留、未点一律保持原文（opt-in）",
       "dependencies": [
         "planners-review-core",
         "planners-note"
@@ -155,8 +141,8 @@
       "title": "幻灯片文案",
       "description": "页面角色、标题链与文案规范",
       "dependencies": [],
-      "internal": true,
-      "hidden": true,
+      "internal": false,
+      "hidden": false,
       "runtime": null,
       "repository": "thePlannerIvan/slide-copy",
       "channel": "main",
@@ -167,8 +153,8 @@
       "title": "叙事方法",
       "description": "组织叙事推进与认知节奏",
       "dependencies": [],
-      "internal": true,
-      "hidden": true,
+      "internal": false,
+      "hidden": false,
       "runtime": null,
       "repository": "thePlannerIvan/storytelling",
       "channel": "main",
@@ -179,22 +165,34 @@
       "title": "策略研讨",
       "description": "围绕材料共创业务判断",
       "dependencies": [],
-      "internal": true,
-      "hidden": true,
+      "internal": false,
+      "hidden": false,
       "runtime": null,
       "repository": "thePlannerIvan/sparkling",
       "channel": "main",
       "available": true
     },
     {
-      "id": "video-manager",
-      "title": "视频制片总控",
-      "description": "盘点视频项目进度、新片建档调研与风格库治理",
+      "id": "keywords",
+      "title": "领域杠杆词图谱",
+      "description": "把陌生专业领域的核心术语做成可视化思维导图与一键调用词库",
       "dependencies": [],
       "internal": false,
       "hidden": false,
       "runtime": null,
-      "repository": "thePlannerIvan/video-manager",
+      "repository": "thePlannerIvan/keywords",
+      "channel": "main",
+      "available": true
+    },
+    {
+      "id": "planning-before-create-skill",
+      "title": "Skill 工程准则",
+      "description": "用 OKR、深模块 CLI 与确定性门禁把工作流沉淀为可靠 Agent Skill",
+      "dependencies": [],
+      "internal": false,
+      "hidden": false,
+      "runtime": null,
+      "repository": "thePlannerIvan/planning-before-create-skill",
       "channel": "main",
       "available": true
     },

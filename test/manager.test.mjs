@@ -138,3 +138,24 @@ test('profile is derived from the installed package path when env vars are absen
 test('profile derivation also handles pnpm virtual-store layouts',()=>{
  assert.deepEqual(profileFromInstallFile('/Users/ivan/.dsh/profiles/desktop/node_modules/.pnpm/planners-form@0.2.0/node_modules/planners-form/package.json'),{profile:'desktop',profileDir:'/Users/ivan/.dsh/profiles/desktop'});
 });
+test('environment checks fitz and preparePython installs PyMuPDF>=1.24',async t=>{
+ const calls=[];let clock=1_000_000;
+ const m=await fixture(t,{now:()=>clock,run:async(cmd,args)=>{
+  calls.push({cmd,args});
+  if(args[0]==='-m'&&args[1]==='venv'){
+   const py=join(m.root,'python',process.platform==='win32'?'Scripts/python.exe':'bin/python3');
+   await mkdir(join(py,'..'),{recursive:true});
+   await writeFile(py,'');
+  }
+  if(args[0]==='-m'&&args[1]==='playwright')clock+=20_000;
+  return {stdout:'',stderr:''};
+ }});
+ m.job={message:'',log:[]};
+ await m.preparePython();
+ const pipCall=calls.find(c=>c.args[0]==='-m'&&c.args[1]==='pip'&&c.args[2]==='install');
+ assert.ok(pipCall,'expected pip install call');
+ assert.ok(pipCall.args.includes('PyMuPDF>=1.24'));
+ const envCheck=calls.find(c=>c.args[0]==='-c'&&c.args[1].includes('import pptx'));
+ assert.ok(envCheck,'expected environment python import check');
+ assert.match(envCheck.args[1],/\bfitz\b/);
+});
