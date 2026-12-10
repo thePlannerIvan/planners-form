@@ -37,8 +37,17 @@ test('cross-process lock refuses live owner',async t=>{const m=await fixture(t);
 test('interrupted activation is rolled back before next operation',async t=>{const m=await fixture(t);await run(m,'install',['feature']);const state=await m.state(),dir=join(m.root,'staging','crash');await mkdir(join(dir,'backup'),{recursive:true});const {rename}=await import('node:fs/promises');await rename(join(m.skills,'feature'),join(dir,'backup','feature'));await mkdir(join(m.skills,'feature'));await writeFile(join(m.skills,'feature','SKILL.md'),'partial');await writeFile(join(m.root,'journal.json'),JSON.stringify({dir,state,items:[{id:'feature',hadTarget:true,hadMount:true}]}));m.download=async()=>{throw Error('offline');};await run(m,'repair');assert.match(await readFile(join(m.skills,'feature','SKILL.md'),'utf8'),new RegExp(b));assert.equal((await m.state()).installed.feature.revision,b);});
 test('external shared dependencies are visible beside managed skills',async t=>{const m=await fixture(t);await mkdir(join(m.mounts,'core'),{recursive:true});await writeFile(join(m.mounts,'core','SKILL.md'),'external core');await run(m,'install',['feature']);assert.equal(m.job.state,'done');assert.equal(await readFile(join(m.skills,'core','SKILL.md'),'utf8'),'external core');});
 test('cached checks do not re-resolve; explicit checks do',async t=>{let calls=0;const m=await fixture(t,{resolveCommit:async()=>{calls++;return b;}});await m.checkUpdates(false);const before=calls;await m.checkUpdates(false);assert.equal(calls,before);await m.checkUpdates(true);assert.ok(calls>before);});
-test('real tar download extracts matching Skill and excludes secrets',async t=>{const m=await fixture(t);const {create}=await import('tar');const src=join(m.home,'archive-root');await mkdir(join(src,'bundle'),{recursive:true});await writeFile(join(src,'bundle','SKILL.md'),'---\nname: core\ndescription: test\n---\nHello');await writeFile(join(src,'bundle','.env'),'not-shipped');const file=join(m.home,'fixture.tgz');await create({cwd:src,gzip:true,file},['bundle']);const data=await readFile(file),dest=join(m.home,'download');await downloadPackage({...pkg('core'),revision:a},dest,async()=>new Response(data));assert.match(await readFile(join(dest,'SKILL.md'),'utf8'),/Hello/);await assert.rejects(lstat(join(dest,'.env')),{code:'ENOENT'});});
-test('real tar rejects symlinks rather than following them',async t=>{const m=await fixture(t);const {create}=await import('tar');const src=join(m.home,'archive-root');await mkdir(join(src,'bundle'),{recursive:true});await symlink('/tmp',join(src,'bundle','outside'));const file=join(m.home,'fixture.tgz');await create({cwd:src,gzip:true,file},['bundle']);const data=await readFile(file);await assert.rejects(downloadPackage({...pkg('core'),revision:a},join(m.home,'download'),async()=>new Response(data)),/不支持/);});
+function gitArchiveFixture(repoDir, prefix='bundle/'){
+ const env={...process.env,GIT_AUTHOR_NAME:'Test',GIT_AUTHOR_EMAIL:'test@example.com',GIT_COMMITTER_NAME:'Test',GIT_COMMITTER_EMAIL:'test@example.com',GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null'};
+ return import('node:child_process').then(({execFileSync})=>{
+  execFileSync('git',['init','-q'],{cwd:repoDir,env});
+  execFileSync('git',['add','-A'],{cwd:repoDir,env});
+  execFileSync('git',['commit','-q','-m','fixture'],{cwd:repoDir,env});
+  return execFileSync('git',['archive','--format=tar.gz',`--prefix=${prefix}`,'HEAD'],{cwd:repoDir,env,maxBuffer:10*1024*1024});
+ });
+}
+test('real tar download extracts matching Skill and excludes secrets',async t=>{const m=await fixture(t);const src=join(m.home,'archive-root');await mkdir(src,{recursive:true});await writeFile(join(src,'SKILL.md'),'---\nname: core\ndescription: test\n---\nHello');await writeFile(join(src,'.env'),'not-shipped');const data=await gitArchiveFixture(src),dest=join(m.home,'download');await downloadPackage({...pkg('core'),revision:a},dest,async()=>new Response(data));assert.match(await readFile(join(dest,'SKILL.md'),'utf8'),/Hello/);await assert.rejects(lstat(join(dest,'.env')),{code:'ENOENT'});});
+test('real tar rejects symlinks rather than following them',async t=>{const m=await fixture(t);const src=join(m.home,'archive-root');await mkdir(src,{recursive:true});await symlink('/tmp',join(src,'outside'));const data=await gitArchiveFixture(src);await assert.rejects(downloadPackage({...pkg('core'),revision:a},join(m.home,'download'),async()=>new Response(data)),/不支持/);});
 test('uses registry names and resource paths from arbitrary DSH roots without copying external skills',async t=>{
  const m=await fixture(t);const external=join(m.home,'library','category','different-folder');await mkdir(external,{recursive:true});await writeFile(join(external,'SKILL.md'),'user content');
  m.discover=async()=>[{name:'feature',resourceBase:{kind:'directory',path:external}}];
@@ -138,8 +147,8 @@ test('profile is derived from the installed package path when env vars are absen
 test('profile derivation also handles pnpm virtual-store layouts',()=>{
  assert.deepEqual(profileFromInstallFile('/Users/ivan/.dsh/profiles/desktop/node_modules/.pnpm/planners-form@0.2.0/node_modules/planners-form/package.json'),{profile:'desktop',profileDir:'/Users/ivan/.dsh/profiles/desktop'});
 });
-test('environment checks fitz and preparePython installs PyMuPDF>=1.24',async t=>{
- const calls=[];let clock=1_000_000;
+test('environment checks fitz with lightweight find_spec and preparePython passes in <15s without advancing clock',async t=>{
+ const calls=[];const clock=1_000_000;
  const m=await fixture(t,{now:()=>clock,run:async(cmd,args)=>{
   calls.push({cmd,args});
   if(args[0]==='-m'&&args[1]==='venv'){
@@ -147,15 +156,157 @@ test('environment checks fitz and preparePython installs PyMuPDF>=1.24',async t=
    await mkdir(join(py,'..'),{recursive:true});
    await writeFile(py,'');
   }
-  if(args[0]==='-m'&&args[1]==='playwright')clock+=20_000;
   return {stdout:'',stderr:''};
  }});
  m.job={message:'',log:[]};
+ // Prime negative cache right before preparePython without ever advancing clock.
+ assert.equal((await m.environment()).pythonReady,false);
  await m.preparePython();
  const pipCall=calls.find(c=>c.args[0]==='-m'&&c.args[1]==='pip'&&c.args[2]==='install');
  assert.ok(pipCall,'expected pip install call');
  assert.ok(pipCall.args.includes('PyMuPDF>=1.24'));
- const envCheck=calls.find(c=>c.args[0]==='-c'&&c.args[1].includes('import pptx'));
- assert.ok(envCheck,'expected environment python import check');
- assert.match(envCheck.args[1],/\bfitz\b/);
+ const envCheck=calls.find(c=>c.args[0]==='-c'&&c.args[1].includes('find_spec'));
+ assert.ok(envCheck,'expected lightweight importlib.util.find_spec probe');
+ for(const mod of ['pptx','lxml','PIL','fitz','playwright'])assert.match(envCheck.args[1],new RegExp(`\\b${mod}\\b`));
+ assert.equal(envCheck.args[1].includes('sync_playwright'),false,'must not spawn sync_playwright().start()');
+ assert.equal((await m.environment()).pythonReady,true);
+});
+
+test('environment deduplicates concurrent probes (single-flight) and isolates invalidated flights',async t=>{
+ let probeCalls=0;
+ let releaseFirst;
+ const firstGate=new Promise(r=>{releaseFirst=r;});
+ let clock=1_000_000;
+ const m=await fixture(t,{now:()=>clock,run:async(cmd,args)=>{
+  if(args[0]==='-c'&&args[1].includes('find_spec')){
+   probeCalls+=1;
+   if(probeCalls===1){await firstGate;throw new Error('stale negative');}
+   return {stdout:'',stderr:''};
+  }
+  return {stdout:'',stderr:''};
+ }});
+ const py=join(m.root,'python',process.platform==='win32'?'Scripts/python.exe':'bin/python3');
+ await mkdir(join(py,'..'),{recursive:true});
+ await writeFile(py,'');
+
+ const pending=Promise.all([m.environment(),m.environment(),m.environment(),m.environment()]);
+ // Yield so the single-flight probe starts.
+ await new Promise(r=>setTimeout(r,10));
+ assert.equal(probeCalls,1,'concurrent environment() calls must share one in-flight probe');
+
+ // Invalidate while first flight is still running; a fresh probe must not be clobbered by the stale flight.
+ m.invalidateEnvironment();
+ const fresh=await m.environment();
+ assert.equal(fresh.pythonReady,true);
+ assert.equal(probeCalls,2);
+
+ releaseFirst();
+ const staleResults=await pending;
+ assert.equal(staleResults.every(r=>r.pythonReady===false),true);
+ // Cache must still hold the fresh positive result, NOT the late-resolving stale negative result.
+ assert.equal((await m.environment()).pythonReady,true);
+ assert.equal(probeCalls,2);
+});
+
+test('lightweight Python environment probe executes cleanly under real python3',async t=>{
+ const {execFileSync}=await import('node:child_process');
+ let hasPython=true;
+ try{execFileSync('python3',['--version'],{stdio:'ignore'});}catch{hasPython=false;}
+ if(!hasPython)return t.skip('python3 not installed');
+ let capturedProbe=null;
+ const m=await fixture(t,{run:async(cmd,args)=>{
+  if(args[0]==='-c'&&args[1].includes('find_spec'))capturedProbe=args[1];
+  return {stdout:'',stderr:''};
+ }});
+ const py=join(m.root,'python',process.platform==='win32'?'Scripts/python.exe':'bin/python3');
+ await mkdir(join(py,'..'),{recursive:true});
+ await writeFile(py,'');
+ await m.environment();
+ assert.ok(capturedProbe,'expected find_spec probe script');
+
+ const fakeSite=join(m.home,'fake-site');
+ const fakeCache=join(m.home,'fake-browsers');
+ for(const mod of ['pptx','lxml','PIL','fitz']){
+  await mkdir(join(fakeSite,mod),{recursive:true});
+  await writeFile(join(fakeSite,mod,'__init__.py'),'');
+ }
+ await mkdir(join(fakeSite,'playwright','driver','package'),{recursive:true});
+ await writeFile(join(fakeSite,'playwright','__init__.py'),'');
+ await writeFile(join(fakeSite,'playwright','driver','package','browsers.json'),JSON.stringify({browsers:[{name:'chromium',revision:'1228'}]}));
+
+ const envBase={...process.env,PYTHONPATH:fakeSite,PLAYWRIGHT_BROWSERS_PATH:fakeCache};
+ // 1. Missing Chromium binary -> fails
+ assert.throws(()=>execFileSync('python3',['-S','-c',capturedProbe],{env:envBase,stdio:'pipe'}));
+ // 2. Add Chromium binary -> succeeds
+ const binRel=process.platform==='darwin'
+  ?'chromium-1228/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'
+  :process.platform==='win32'
+   ?'chromium-1228/chrome-win/chrome.exe'
+   :'chromium-1228/chrome-linux/chrome';
+ const binFull=join(fakeCache,binRel);
+ await mkdir(join(binFull,'..'),{recursive:true});
+ await writeFile(binFull,'');
+ execFileSync('python3',['-S','-c',capturedProbe],{env:envBase,stdio:'pipe'});
+ // 3. Remove fitz package -> fails
+ await rm(join(fakeSite,'fitz'),{recursive:true,force:true});
+ assert.throws(()=>execFileSync('python3',['-S','-c',capturedProbe],{env:envBase,stdio:'pipe'}));
+});
+
+test('self-update creates missing root directory on first cold run without ENOENT',async t=>{
+ const m=await fixture(t,{resolveCommit:async()=>c});
+ await fakeProfile(t,b);
+ m.hostPluginManager={installBundle:async()=>({application:'restart-required',version:'0.2.1'})};
+ // Verify m.root does not exist before self-update
+ await assert.rejects(lstat(m.root),{code:'ENOENT'});
+ const job=await run(m,'self-update');
+ assert.equal(job.state,'done',job.message);
+ const state=await m.state();
+ assert.equal(state.lastSelfUpdate.state,'done');
+ assert.equal(state.lastSelfUpdate.target,c);
+});
+
+test('self-update and transaction share the state lock so concurrent writes cannot corrupt state.json',async t=>{
+ let releaseDownload;
+ const downloadGate=new Promise(r=>{releaseDownload=r;});
+ const m1=await fixture(t,{resolveCommit:async()=>b,download:async(p,d)=>{
+  await downloadGate;
+  await mkdir(d,{recursive:true});
+  await writeFile(join(d,'SKILL.md'),`---\nname: ${p.id}\n---\n`);
+ }});
+ await fakeProfile(t,a);
+ // Second Manager pointing at the exact same home directory
+ const m2=new Manager({home:m1.home,catalog,resolveCommit:async()=>c,resolveRelease:release});
+ m2.hostPluginManager={installBundle:async()=>({application:'applied',version:'0.2.1'})};
+
+ m1.start('install',['core']);
+ await new Promise(r=>setTimeout(r,20));
+ // While m1 holds install.lock, m2 self-update must refuse cleanly instead of racing on state.json.
+ const racedSelf=await run(m2,'self-update');
+ assert.equal(racedSelf.state,'error');
+ assert.match(racedSelf.message,/另一个/);
+ // Direct recordSelfUpdate must also respect the lock.
+ await assert.rejects(m2.recordSelfUpdate({state:'latest',target:c}),/另一个/);
+
+ releaseDownload();
+ await m1.running;
+ assert.equal(m1.job.state,'done',m1.job.message);
+ assert.equal((await m1.state()).installed.core.revision,b);
+
+ // Reverse direction: while m2 self-update holds the lock, m1 transaction must refuse cleanly.
+ let releaseBundle;
+ const bundleGate=new Promise(r=>{releaseBundle=r;});
+ m2.hostPluginManager={installBundle:async()=>{await bundleGate;return {application:'applied',version:'0.2.1'};}};
+ m2.start('self-update');
+ await new Promise(r=>setTimeout(r,20));
+ const m3=new Manager({home:m1.home,catalog,resolveCommit:async()=>b,resolveRelease:release,download:async(p,d)=>{await mkdir(d,{recursive:true});await writeFile(join(d,'SKILL.md'),`---\nname: ${p.id}\n---\n`);}});
+ const racedTx=await run(m3,'repair');
+ assert.equal(racedTx.state,'error');
+ assert.match(racedTx.message,/另一个/);
+
+ releaseBundle();
+ await m2.running;
+ assert.equal(m2.job.state,'done',m2.job.message);
+ const finalState=await m1.state();
+ assert.equal(finalState.installed.core.revision,b);
+ assert.equal(finalState.lastSelfUpdate.state,'done');
 });

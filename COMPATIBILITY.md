@@ -1,28 +1,36 @@
 # Compatibility record
 
-Checked: 2026-10-20
+Checked: 2026-12-09
+
+## Current (post-0.2.0 / v3 hardening)
+
+Planners Form is now **zero third-party runtime dependencies** and treats `dsh-review-dock` as an independent companion plugin:
+
+- **Independent `dsh-review-dock` (≥ 0.4.0).** `vendor/review-dock` is unbundled. Planners Form detects `review_open` readiness from the DSH host and offers a one-click `install-dock` action (`github:thePlannerIvan/dsh-review-dock`) when `pluginManager` is exposed; otherwise users can run `dsh plugin add github:thePlannerIvan/dsh-review-dock` or rely on `planners-review-core`'s local browser fallback.
+- **Zero-dependency archive extractor (`lib/archive.js`, ADR-0001).** Removed `tar` from `package.json` and removed all Git-tracked `node_modules/` files. Archives from `codeload.github.com` (`git archive`) are validated and extracted directly with Node built-in `node:zlib` + strict POSIX ustar/PAX (`x`/`g`) parsing (UTF-8 long paths, 400 MiB unpacked limit, pre-write rejection of symlinks/hardlinks/special files/traversal/NUL bytes, sensitive-path filtering, `noChmod`).
+- **Hardened diagnostics, Python probe, and state locking.** `scrub()` redacts multi-word `Authorization`/`Proxy-Authorization`, `Cookie`/`Set-Cookie`, proxy URL credentials, and query secrets; `environment()` uses lightweight `importlib.util.find_spec` + Chromium binary existence checks with single-flight deduplication and explicit cache invalidation after `preparePython()` and transactions; `selfUpdate()` ensures the plugin root directory exists before writing `state.json` and shares `install.lock` with `transaction()`.
+- **Catalog alignment.** Exposes `planners-board`, `planners-note`, `editor`, `planners-proposal`, `planners-bypage`, `planners-quali-box`, `planners-quanti-box`, `sparkling`, `storytelling`, `slide-copy`, `keywords`, `planning-before-create-skill`, and `video-craft`, with `planners-review-core` and `planners-fact-check` as managed foundations.
+
+Verification performed on this branch (zero `node_modules`, no paid model requests):
+
+| Check | Result |
+|---|---|
+| `npm run check` | all `lib/*.js` parse (`index`, `manager`, `archive`, `client`, `upstream`, `diagnostics`, `skill-discovery`) |
+| `npm test` | 77 tests: 76 pass, 1 skipped (`DSH_TEST_RUNTIME` integration), 0 fail |
+| Property tests (P7a / P7b) | 200 credential-scrubbing samples (zero leaks + idempotent); 15 randomized real `git archive --format=tar.gz` trees (>100B UTF-8 Chinese paths + sensitive filters) and 15 crafted malicious archives rejected before any disk write |
+| Real Python probe | executed `find_spec` + Chromium executable probe under isolated `python3 -S` |
+| Source pack & import (`test/source-install.test.mjs`) | verified zero `node_modules`, `npm pack --offline`, unpacked via `lib/archive.js`, imported `lib/index.js` cleanly |
 
 ## 0.2.0 — latest-tracking installs, self-update, diagnostic prompt (2026-10-20)
 
-0.2.0 changes where versions come from and what the settings page can repair:
+0.2.0 changed where versions come from and what the settings page can repair:
 
 - **No pinned revisions.** `catalog.json` is metadata only (schema 2). Every install and update resolves the repository's current `main` commit at action time through `lib/upstream.js`: git's ref advertisement first, commits Atom second, REST API only as a last resort. The REST API's 60-requests-per-hour unauthenticated limit is no longer on the critical path; the previous behaviour produced `403` for every package behind a shared proxy.
 - **Checks no longer block updates.** Checks cover only installed Skills plus the plugin itself, report per-item errors, and never gate `update`/`update-all`. A single unreachable repository skips that item instead of failing the whole run.
 - **Plugin self-update.** When the host exposes the official `pluginManager` service, the settings page calls `installBundle('github:thePlannerIvan/planners-form#<sha>')`, which owns the pnpm call, the profile lock, the manifest/lock backup and HMR re-composition. Otherwise the page offers a copyable update prompt for the user's agent (`plugin_manager` tool or the application's bundled CLI). Desktop requires a restart for a fully applied update.
-- **Diagnostic prompt.** `POST {"action":"diagnose","kind":"fix"|"update"}` returns a paste-ready prompt plus a redacted snapshot (plugin/profile/paths/environments/skills/job/network-facing errors). Tokens, cookies and credential-shaped strings are stripped; absolute paths and recent logs are included by design because the user explicitly copies the text. The repair prompt ends with an email fallback to Lawyif@163.com for cases the agent cannot fix or optimization findings.
+- **Diagnostic prompt.** `POST {"action":"diagnose","kind":"fix"|"update"}` returns a paste-ready prompt plus a redacted snapshot (plugin/profile/paths/environments/skills/job/network-facing errors). Credentials are scrubbed; absolute paths and recent logs are included by design because the user explicitly copies the text. The repair prompt ends with an email fallback to Lawyif@163.com for cases the agent cannot fix or optimization findings.
 - **Profile discovered from the install path.** The plugin process does not inherit `DSH_PROFILE`/`DSH_PROFILE_DIR`; 0.2.0 derives the profile from `<…>/profiles/<name>/node_modules/…` (including pnpm virtual-store layouts) and falls back to scanning `$DSH_HOME/profiles`, so the prompt no longer reports `profile: unknown`/`mode: unknown`. A locally installed build that is newer than the latest release is reported as `ahead` (本地预览版) instead of looking updateable.
-- **Bundled Review Dock 0.2.5.** The vendored dock moves 0.2.4 → 0.2.5 (same-origin review frames) and the stale `0.2.3` marker in `package-lock.json` is corrected.
-
-Verification performed for this release (no paid model requests):
-
-| Check | Result |
-|---|---|
-| `npm test` | 56 tests: 55 pass, 1 skipped (`DSH_TEST_RUNTIME` integration), 0 fail |
-| `npm run check` | all `lib/*.js` parse |
-| Live resolver, real network | `resolveCommit('thePlannerIvan/planners-form','main')` → `3ab093c…`; `resolveRelease` → `v0.1.4`; no `api.github.com` quota consumed |
-| Install/update/repair plan | latest resolution used for install/update; repair restores the recorded revision; external installs untouched |
-| Self-update delegation | unit-tested with a stubbed host `installBundle` (spec `github:…#<sha>`, result recorded in `state.json`, failure leaves the previous install intact) |
-| Settings UI | renders plugin version row, self-update/update-prompt/diagnose controls; hidden companion Skills stay hidden |
+- *(Historical in 0.2.0; unbundled in v3)* 0.2.0 originally bundled Review Dock 0.2.5; it is now installed independently as `dsh-review-dock`.
 
 Not yet verified live: an actual self-update against the running desktop host (needs a published newer commit and a restart), the bundled-CLI fallback path with sandbox approvals, and the diagnostic prompt being executed end-to-end by an agent. Those are recorded as follow-ups rather than claimed results.
 
@@ -71,18 +79,8 @@ The live test reused an existing review-core through a link inside the isolated 
 
 Official tags checked: `dsh-v0.2.1-alpha.1`, `dsh-v0.2.1-alpha.2`. The settings contract file `packages/client/ui-settings/src/client/contract/slots.ts` had the identical Git blob SHA `d04ac21fa606fe4dc0af75dee0bae4b60fb299a7` in rc.2 and both alphas. That established only one interface's stability; it is superseded by the 0.2.1-rc.1 live verification above.
 
-## Additional checks and limits
+## Historical notes (0.1.x)
 
-33 automated tests cover the install/update manager, archive extraction, external installation preservation, dependency closure, recovery after interruption, and authenticated HTTP handling. Earlier UI development also ran on DSH 0.1.7-rc.1; that version is not in this release's supported range.
-
-Initial direct GitHub/npm connections failed with TLS errors. The subsequent 0.1.1 verification successfully accessed all five newly public repositories without authentication and installed the actual proposal, bypage and video dependency closure in an empty DSH_HOME (11 Skills). Companion Skill mounts and frontmatter identifiers were checked. The plugin archive bundles its Node dependencies. PPT Python/browser provisioning, Video Craft rendering tools, native desktop plugin-manager installation, and Windows still require separate validation.
-
-The 0.1.1 catalog pins the five newly public repositories to audited commits. Settings hides `sparkling`, `storytelling` and `slide-copy` in both lists, while dependency installation and updates still include them.
-
-## 0.1.2 Git installation fix
-
-0.1.1 Release-package checks did not cover Git source installation. The source archive lacked dependencies marked as bundled, causing entry import failure. 0.1.2 includes the production dependencies and adds a Git archive import test without inherited developer dependencies.
-
-## 0.1.3 Skill discovery fix
-
-Settings now uses the DSH skill registry rather than a single hardcoded directory. A native filesystem provider makes local DSH/Agent roots visible even when the profile disables its default provider. The rc.2 integration test covers custom-root discovery, an overridden agents home, existing-install preservation, and immediate loading of a freshly installed Skill through the actual registry. Installed rows display ✅; Review Dock resolves the discovered core location. Project/preset-private Skills are not presented as global installations.
+- **0.1.1**: Verified anonymous GitHub downloads of the initial public suite and 11-Skill dependency closure in an empty `DSH_HOME`. PPT Python/browser provisioning, Video Craft rendering tools, native desktop plugin-manager installation, and Windows remain separate validation areas.
+- **0.1.2**: Added Git source archive import regression testing (`test/source-install.test.mjs`). (The bundled `tar` workaround introduced in 0.1.2 has since been replaced by zero-dependency `lib/archive.js`.)
+- **0.1.3**: Switched Settings to read DSH's merged `skills.snapshot()` registry with a native filesystem provider and immediate catalog invalidation on install.

@@ -50,4 +50,4 @@ npm pack
 已完成公开仓库的匿名访问和真实 Skill 下载、依赖安装及 DSH 链接检查。PPT 的 Python / Chromium 配置、视频渲染工具配置，以及桌面版和 Windows 完整安装仍需分别实测。
 
 
-开发说明：仓库有意保留 `node_modules` 中经过锁定的生产依赖及许可证，以支持 DSH 从 GitHub 直接安装。更新依赖后先运行 `node scripts/prepare-bundled-deps.mjs`（Git 安装不会保留链接形式的内置依赖），然后将其变化与 `package-lock.json` 一起提交，并运行源码归档导入测试。测试读取 Git 暂存区的待发布文件；修改后先 `git add` 再运行测试。
+开发说明：本仓库保持**零第三方运行时依赖**且不向 Git 提交 `node_modules/`——归档校验与解压由仓内 `lib/archive.js`（基于 Node 原生 `node:zlib` + 严格 POSIX ustar/PAX 解析）自包含完成，因此 DSH 可直接从 GitHub 安装而无需构建步骤。`test/source-install.test.mjs` 会通过 `git write-tree` 打包当前暂存区并离线验证导入；修改后先 `git add` 再运行 `npm test`。

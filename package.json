@@ -25,10 +25,7 @@
   },
   "scripts": {
     "test": "node --test test/*.test.mjs",
-    "check": "node --check lib/index.js && node --check lib/manager.js && node --check lib/client.js && node --check lib/upstream.js && node --check lib/diagnostics.js"
-  },
-  "dependencies": {
-    "tar": "7.5.22"
+    "check": "node --check lib/index.js && node --check lib/manager.js && node --check lib/archive.js && node --check lib/client.js && node --check lib/upstream.js && node --check lib/diagnostics.js && node --check lib/skill-discovery.js"
   },
   "peerDependencies": {
     "@deepseek-ai/dsh": "^0.2.0-rc.2"
@@ -61,8 +58,5 @@
     "skills",
     "planners",
     "review"
-  ],
-  "bundleDependencies": [
-    "tar"
   ]
 }
