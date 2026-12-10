@@ -16,8 +16,8 @@ Verification performed on this branch (zero `node_modules`, no paid model reques
 | Check | Result |
 |---|---|
 | `npm run check` | all `lib/*.js` parse (`index`, `manager`, `archive`, `client`, `upstream`, `diagnostics`, `skill-discovery`) |
-| `npm test` | 77 tests: 76 pass, 1 skipped (`DSH_TEST_RUNTIME` integration), 0 fail |
-| Property tests (P7a / P7b) | 200 credential-scrubbing samples (zero leaks + idempotent); 15 randomized real `git archive --format=tar.gz` trees (>100B UTF-8 Chinese paths + sensitive filters) and 15 crafted malicious archives rejected before any disk write |
+| `npm test` | 78 tests: 77 pass, 1 skipped (`DSH_TEST_RUNTIME` integration), 0 fail |
+| Credential-scrubbing & archive-extraction property tests | 200 credential-scrubbing samples (zero leaks + idempotent); 15 randomized real `git archive --format=tar.gz` trees (>100B UTF-8 Chinese paths + sensitive filters) and 15 crafted malicious archives rejected before any disk write |
 | Real Python probe | executed `find_spec` + Chromium executable probe under isolated `python3 -S` |
 | Source pack & import (`test/source-install.test.mjs`) | verified zero `node_modules`, `npm pack --offline`, unpacked via `lib/archive.js`, imported `lib/index.js` cleanly |
 

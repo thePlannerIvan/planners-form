@@ -107,3 +107,56 @@ test('scrub handles edge-case credential forms without corrupting safe text',()=
  assert.equal(scrub('https://github.com/thePlannerIvan/planners-form'),'https://github.com/thePlannerIvan/planners-form');
  assert.equal(scrub('basic installation failed at step 2'),'basic installation failed at step 2');
 });
+
+test('buildSnapshot scrubs credentials from skills.checkErrors and lastSelfUpdate while preserving non-string fields',()=>{
+ const bearer1='tok_CheckErrBearerSecret11';
+ const proxyPass1='CheckProxyPass22';
+ const bearer2='tok_SelfUpdateBearerSecret33';
+ const proxyPass2='SelfUpdateProxyPass44';
+ const cookieVal='SelfUpdateCookieSecret55';
+ const snap=buildSnapshot({
+  plugin,
+  environment:{pythonReady:true,lastPythonError:null},
+  review:{ready:true},
+  paths:{root:'/Users/ivan/.dsh/planners-form',skills:'/Users/ivan/.dsh/planners-form/skills',mounts:'/Users/ivan/.dsh/skills',stateFile:'/Users/ivan/.dsh/planners-form/state.json',staging:'/Users/ivan/.dsh/planners-form/staging',python:'/Users/ivan/.dsh/planners-form/python'},
+  skills:{
+   installed:{},
+   updates:{},
+   checkErrors:{
+    'planners-board':`HTTP 401 Authorization: Bearer ${bearer1}`,
+    'planners-note':`connect ECONNREFUSED http://corpuser:${proxyPass1}@proxy.internal:8080`,
+   },
+   rows:[],
+  },
+  job:{state:'idle',message:null,logTail:''},
+  lastSelfUpdate:{
+   state:'error',
+   target:'b'.repeat(40),
+   message:`installBundle failed: Authorization: Bearer ${bearer2}`,
+   stderr:`proxy failed via https://svc:${proxyPass2}@proxy.corp.test:3128`,
+   error:`Cookie: sid=${cookieVal}`,
+   attempts:2,
+   retryable:false,
+   exitCode:1,
+   extra:null,
+   finishedAt:'2026-12-09T12:00:00.000Z',
+  },
+  errors:[],
+ });
+ const serialized=JSON.stringify(snap);
+ const fixPrompt=renderFixPrompt(snap);
+ const updatePrompt=renderUpdatePrompt(snap);
+ for(const secret of [bearer1,proxyPass1,bearer2,proxyPass2,cookieVal]){
+  assert.equal(serialized.includes(secret),false,`snapshot leaked ${secret}`);
+  assert.equal(fixPrompt.includes(secret),false,`fixPrompt leaked ${secret}`);
+  assert.equal(updatePrompt.includes(secret),false,`updatePrompt leaked ${secret}`);
+ }
+ assert.ok(snap.skills.checkErrors['planners-note'].includes('proxy.internal:8080'));
+ assert.equal(snap.lastSelfUpdate.state,'error');
+ assert.equal(snap.lastSelfUpdate.target,'b'.repeat(40));
+ assert.equal(snap.lastSelfUpdate.finishedAt,'2026-12-09T12:00:00.000Z');
+ assert.equal(snap.lastSelfUpdate.attempts,2);
+ assert.equal(snap.lastSelfUpdate.retryable,false);
+ assert.equal(snap.lastSelfUpdate.exitCode,1);
+ assert.equal(snap.lastSelfUpdate.extra,null);
+});
