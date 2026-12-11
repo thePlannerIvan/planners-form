@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "generatedAt": "2026-12-06T14:35:00.000Z",
+  "generatedAt": "2026-12-11T13:30:00.000Z",
   "channel": "main",
   "packages": [
     {
@@ -90,6 +90,18 @@
       "hidden": false,
       "runtime": null,
       "repository": "thePlannerIvan/planners-bypage",
+      "channel": "main",
+      "available": true
+    },
+    {
+      "id": "planners-methods",
+      "title": "个人方法库",
+      "description": "将历史项目与实战复盘沉淀为可检索、可演进的个人 Markdown 方法库",
+      "dependencies": [],
+      "internal": false,
+      "hidden": false,
+      "runtime": null,
+      "repository": "thePlannerIvan/planners-methods",
       "channel": "main",
       "available": true
     },

@@ -29,12 +29,12 @@ test('settings renders invocation names for all public skills and still hides hi
  const tree=JSON.stringify(plugin.Page());
  assert.ok(!tree.includes('hidden-companion'));
  assert.ok(!tree.includes('video-manager'));
- for(const id of ['planners-proposal','planners-bypage','planners-board','planners-note','editor','sparkling','storytelling','slide-copy','keywords','planning-before-create-skill','video-craft'])assert.ok(tree.includes(id),`missing ${id}`);
+ for(const id of ['planners-proposal','planners-bypage','planners-methods','planners-board','planners-note','editor','sparkling','storytelling','slide-copy','keywords','planning-before-create-skill','video-craft'])assert.ok(tree.includes(id),`missing ${id}`);
 });
 test('catalog excludes retired packages and resolves every declared dependency',()=>{
  const ids=new Set(catalog.packages.map(p=>p.id));
  for(const retired of ['planners-source-index','planners-report-kit','video-idea-system','planners-proposal-system','planners-doc-workbench','planners-md','planners-ppt-hell','video-manager','planners-method-wiki'])assert.equal(ids.has(retired),false,`retired id still in catalog: ${retired}`);
- for(const required of ['planners-review-core','planners-note','planners-fact-check','planners-proposal','planners-board','keywords','planning-before-create-skill','sparkling','storytelling','slide-copy'])assert.equal(ids.has(required),true,`missing required id: ${required}`);
+ for(const required of ['planners-review-core','planners-note','planners-fact-check','planners-proposal','planners-bypage','planners-methods','planners-board','keywords','planning-before-create-skill','sparkling','storytelling','slide-copy'])assert.equal(ids.has(required),true,`missing required id: ${required}`);
  for(const pkg of catalog.packages)for(const dep of pkg.dependencies)assert.equal(ids.has(dep),true,`${pkg.id} depends on missing ${dep}`);
  const board=catalog.packages.find(p=>p.id==='planners-board');
  assert.equal(board.runtime,'ppt');

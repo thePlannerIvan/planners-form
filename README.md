@@ -17,7 +17,8 @@
 | 你想完成的工作 | Skill 调用名 | 简介 |
 | --- | --- | --- |
 | 讨论策略、组织方案主线 | `planners-proposal` | 消化 Brief 与调研资料，共创并审阅提案 Storyline |
-| 展开逐页文案与素材配图 | `planners-bypage` | 把确认的主线写成带真实素材与来源底账的逐页稿 |
+| 展开逐页正文与素材配图 | `planners-bypage` | 把确认的主线写成带真实素材与来源台账的逐页正文 |
+| 检索与维护个人方法库 | `planners-methods` | 将历史方案与实战复盘沉淀为可检索、可演进的个人 Markdown 方法库 |
 | 制作商业视觉画布与 PPT | `planners-board` | 用可控 SVG、架构图与图表输出单页图及可编辑 PPTX/PDF |
 | Markdown 人机协作改稿 | `planners-note` | 纯净无锚点所见即所得编辑器，支持红绿行内修订与淡黄存疑标记 |
 | 中文长文三层校对 | `editor` | 红绿内联建议：点绿采纳、点红保留、未点一律保持原文（opt-in） |
@@ -28,7 +29,7 @@
 | 撰写高密度幻灯片文案 | `slide-copy` | 商业 Deck 原生架构、标题链与页面文案规范 |
 | 陌生领域术语快速上手 | `keywords` | 将专业领域的杠杆词做成可视化思维导图与一键调用词库 |
 | 沉淀可复用 Agent Skill | `planning-before-create-skill` | 用 OKR、深模块 CLI 与确定性门禁构建可靠 Skill |
-| 视频剪辑、字幕与成片审阅 | `video-craft` | 词级粗剪、双轨声景、动效与可播工程审阅页 |
+| 视频剪辑、字幕与成片审阅 | `video-craft` | 词级粗剪、双轨声景、动效与可播工程审阅台 |
 
 > 公共底座模块（`planners-review-core` 审阅通信核心、`planners-fact-check` 事实核查门禁）会在安装相关 Skill 时自动准备；安装 `planners-board` 时也会自动配置包含 `python-pptx`、`lxml`、`Pillow`、`PyMuPDF` 和 Playwright Chromium 的独立 Python 虚拟环境。
 
@@ -70,7 +71,7 @@ dsh plugin --profile web add github:thePlannerIvan/dsh-review-dock
 
 > 用 `planners-bypage` 把刚才确认的主线展开成完整的逐页内容。
 
-> 用 `planners-board` 把这份逐页稿做成视觉画布和可编辑 PPT，我会在审阅页里直接改字和批注。
+> 用 `planners-board` 把这份逐页正文做成视觉画布和可编辑 PPT，我会在审阅台里直接改字和批注。
 
 > 用 `planners-note` 打开这篇草稿，我们逐段改写。
 
@@ -106,4 +107,4 @@ dsh plugin --profile web add github:thePlannerIvan/dsh-review-dock
 
 ## English Summary
 
-**Planners Form** is an all-in-one skill and environment manager plugin for **DeepSeek Harness (DSH)** (DeepSeek's local AI agent desktop/web harness). Instead of hunting down repositories or configuring dependencies manually, add `https://github.com/thePlannerIvan/planners-form` in DSH, open **Settings → Planners Form**, and install only the workflow skills you need (`planners-proposal`, `planners-bypage`, `planners-board`, `planners-note`, `editor`, `planners-quali-box`, `planners-quanti-box`, `sparkling`, `storytelling`, `slide-copy`, `keywords`, `planning-before-create-skill`, and `video-craft`). Shared foundations (`planners-review-core`, `planners-fact-check`) and the Python/Playwright/PyMuPDF runtime for visual decks are provisioned automatically, while the companion sidebar host [`dsh-review-dock`](https://github.com/thePlannerIvan/dsh-review-dock) can be installed or updated in one click from the same settings panel or via `dsh plugin add`. Licensed under **AGPL-3.0-only**.
+**Planners Form** is an all-in-one skill and environment manager plugin for **DeepSeek Harness (DSH)** (DeepSeek's local AI agent desktop/web harness). Instead of hunting down repositories or configuring dependencies manually, add `https://github.com/thePlannerIvan/planners-form` in DSH, open **Settings → Planners Form**, and install only the workflow skills you need (`planners-proposal`, `planners-bypage`, `planners-methods`, `planners-board`, `planners-note`, `editor`, `planners-quali-box`, `planners-quanti-box`, `sparkling`, `storytelling`, `slide-copy`, `keywords`, `planning-before-create-skill`, and `video-craft`). Shared foundations (`planners-review-core`, `planners-fact-check`) and the Python/Playwright/PyMuPDF runtime for visual decks are provisioned automatically, while the companion sidebar host [`dsh-review-dock`](https://github.com/thePlannerIvan/dsh-review-dock) can be installed or updated in one click from the same settings panel or via `dsh plugin add`. Licensed under **AGPL-3.0-only**.
